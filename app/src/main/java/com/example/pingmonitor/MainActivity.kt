@@ -1,7 +1,11 @@
 package com.example.pingmonitor
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,8 +46,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+fun hasStorageAccess(): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Environment.isExternalStorageManager()
+    } else {
+        true
+    }
+}
+
 @Composable
 fun PingScreen() {
+    val context = LocalContext.current
+    var hasAccess by remember { mutableStateOf(hasStorageAccess()) }
     var hosts by remember { mutableStateOf(loadOrCreateConfig()) }
     var statuses by remember { mutableStateOf(hosts.map { HostStatus(it) }) }
     var reloadTrigger by remember { mutableIntStateOf(0) }
@@ -86,6 +101,20 @@ fun PingScreen() {
                 fontFamily = FontFamily.Monospace
             )
 
+            if (!hasAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Button(
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                        }
+                        context.startActivity(intent)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Grant All Files Access")
+                }
+            }
+
             statuses.forEach { item ->
                 HostCard(item)
             }
@@ -94,6 +123,7 @@ fun PingScreen() {
 
             Button(
                 onClick = {
+                    hasAccess = hasStorageAccess()
                     hosts = loadOrCreateConfig()
                     reloadTrigger++
                 },
@@ -150,10 +180,12 @@ fun loadOrCreateConfig(): List<String> {
             configFile.writeText("1.1.1.1\n8.8.8.8\nya.ru\n")
         }
 
-        configFile.readLines()
+        val lines = configFile.readLines()
             .map { it.trim() }
             .filter { it.isNotEmpty() && !it.startsWith("#") }
             .take(3)
+
+        if (lines.isEmpty()) listOf("1.1.1.1", "8.8.8.8", "ya.ru") else lines
     } catch (e: Exception) {
         listOf("1.1.1.1", "8.8.8.8", "Config read error")
     }
