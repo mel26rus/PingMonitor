@@ -147,10 +147,7 @@ fun loadOrCreateConfig(): List<String> {
 
         val configFile = File(appDir, "hosts.txt")
         if (!configFile.exists()) {
-            configFile.writeText("1.1.1.1
-8.8.8.8
-ya.ru
-")
+            configFile.writeText("1.1.1.1\n8.8.8.8\nya.ru\n")
         }
 
         configFile.readLines()
