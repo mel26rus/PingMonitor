@@ -173,7 +173,7 @@ fun pingHost(host: String): HostStatus {
 
         val output = process.inputStream.bufferedReader().readText()
         if (process.exitValue() == 0) {
-            val regex = Regex("time=([0-9.]+)\s*ms")
+            val regex = Regex("""time=([0-9.]+)\s*ms""")
             val match = regex.find(output)
             val ms = match?.groupValues?.get(1)?.let { "$it ms" } ?: "OK"
             HostStatus(host, ms, true)
